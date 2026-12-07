@@ -16,6 +16,35 @@ npm run dev
 
 Abra http://localhost:3000
 
+O `npm run dev` prepara o banco e sobe **dois servidores** juntos:
+
+- `[next]` o site Next.js, em http://localhost:3000
+- `[api]` a API Express (o `server/` que veio do `react-sequelize`), em http://localhost:3001/api
+
+Para subir só um deles: `npm run dev:next` (só o site) ou `npm run server` (só a API).
+
+## O server Express (`server/`)
+
+É a mesma API do projeto `react-sequelize`, agora usando os models de `src/db/` e o mesmo
+`database.sqlite` do site. O que um grava, o outro enxerga.
+
+- `server/index.ts`: sobe o Express na porta 3001 e roda as migrations
+- `server/api.ts`: as rotas
+- `server/migrar.ts`: prepara o banco antes de subir os dois servidores
+
+| Rota                                 | Precisa de token? |
+| ------------------------------------ | :---------------: |
+| `POST /api/login` (`{ email, senha }`) | não (devolve o token) |
+| `GET /api/filmes`                     | não               |
+| `GET /api/filmes/:id`                 | não               |
+| `POST /api/filmes`                    | sim               |
+| `PUT /api/filmes/:id`                 | sim               |
+| `DELETE /api/filmes/:id`              | sim               |
+| `POST /api/filmes/:id/comentarios` (`{ texto }`) | sim (o nome vem do token) |
+
+O token vai no cabeçalho `Authorization: Bearer <token>`. Crie a conta pelo site (`/cadastro`)
+e depois faça o `POST /api/login` para pegar o token.
+
 Para rodar a versão de produção: `npm run build` e depois `npm start`.
 
 O arquivo `database.sqlite` é criado sozinho na primeira execução, com 10 filmes de exemplo e
