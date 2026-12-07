@@ -61,7 +61,7 @@ a {
   color: rgba(255, 255, 255, 0.8);
 }
 
-/* O link da página atual recebe a classe "active" (veja Navegacao.tsx) */
+/* O NavLink da página atual recebe a classe "active" */
 .pilula a.active {
   background: #fff;
   color: #4c1d95;
@@ -73,8 +73,7 @@ a {
 }
 
 /* Área do usuário, à direita do topo: "Entrar / Criar conta" ou "Olá, fulano / Sair" */
-.usuario,
-.usuario form {
+.usuario {
   display: flex;
   align-items: center;
   justify-content: flex-end;

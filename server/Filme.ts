@@ -1,5 +1,5 @@
 import { DataTypes } from 'sequelize'
-import { sequelize } from '../database'
+import { sequelize } from './database.ts'
 
 // Model: descreve a tabela "Filmes" (o Sequelize cria id, createdAt e updatedAt sozinho)
 export const Filme = sequelize.define('Filme', {

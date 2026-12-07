@@ -1,26 +1,23 @@
-'use client'
-
-import { useState } from 'react'
-import { cadastrarFilme, salvarFilme } from '@/actions/filmes'
-import type { Filme } from '@/types'
+import { useState, type FormEvent } from 'react'
+import type { Filme } from './types'
 
 interface Props {
   filme?: Filme // na edição vem preenchido; no cadastro fica vazio
   textoBotao: string
+  aoEnviar: (dados: Record<string, FormDataEntryValue>) => void
 }
 
 // Formulário usado nas páginas de cadastro e de edição
-// É um Client Component ('use client') por causa do useState da prévia da capa
-export default function FormFilme({ filme, textoBotao }: Props) {
+export default function FormFilme({ filme, textoBotao, aoEnviar }: Props) {
   const [capa, setCapa] = useState(filme?.capa ?? '') // para mostrar a prévia da capa
 
-  // Se veio um filme, estamos editando (salvarFilme); se não, cadastrando (cadastrarFilme)
-  const acao = filme ? salvarFilme : cadastrarFilme
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    aoEnviar(Object.fromEntries(new FormData(e.currentTarget)))
+  }
 
   return (
-    <form className="formulario" action={acao}>
-      {/* Campo escondido: na edição, envia o id do filme junto com os outros campos */}
-      {filme && <input type="hidden" name="id" value={filme.id} />}
+    <form className="formulario" onSubmit={enviar}>
       <input name="titulo" placeholder="Título" defaultValue={filme?.titulo} required />
       <input name="ano" type="number" placeholder="Ano" defaultValue={filme?.ano} />
       <input name="nota" type="number" step="0.1" min="0" max="10" placeholder="Nota" defaultValue={filme?.nota} />

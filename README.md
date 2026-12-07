@@ -1,7 +1,4 @@
-# Filmes — Next.js + Sequelize + SQLite + JWT
-
-O app de filmes (antes React + Vite + Express, na pasta `react-sequelize`) migrado para **Next.js**,
-com **cadastro e login de usuários usando JWT**.
+# Filmes — React + Sequelize + SQLite + JWT
 
 ## Requisitos
 
@@ -14,116 +11,79 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:3000
+Abra http://localhost:5173
 
-O `npm run dev` prepara o banco e sobe **dois servidores** juntos:
+Não precisa instalar o SQLite separadamente. O pacote `sqlite3` já traz o banco, e o arquivo `database.sqlite` é criado sozinho na primeira execução, com 10 filmes de exemplo.
 
-- `[next]` o site Next.js, em http://localhost:3000
-- `[api]` a API Express (o `server/` que veio do `react-sequelize`), em http://localhost:3001/api
+### Levando o projeto para outra máquina
 
-Para subir só um deles: `npm run dev:next` (só o site) ou `npm run server` (só a API).
-
-## O server Express (`server/`)
-
-É a mesma API do projeto `react-sequelize`, agora usando os models de `src/db/` e o mesmo
-`database.sqlite` do site. O que um grava, o outro enxerga.
-
-- `server/index.ts`: sobe o Express na porta 3001 e roda as migrations
-- `server/api.ts`: as rotas
-- `server/migrar.ts`: prepara o banco antes de subir os dois servidores
-
-| Rota                                 | Precisa de token? |
-| ------------------------------------ | :---------------: |
-| `POST /api/login` (`{ email, senha }`) | não (devolve o token) |
-| `GET /api/filmes`                     | não               |
-| `GET /api/filmes/:id`                 | não               |
-| `POST /api/filmes`                    | sim               |
-| `PUT /api/filmes/:id`                 | sim               |
-| `DELETE /api/filmes/:id`              | sim               |
-| `POST /api/filmes/:id/comentarios` (`{ texto }`) | sim (o nome vem do token) |
-
-O token vai no cabeçalho `Authorization: Bearer <token>`. Crie a conta pelo site (`/cadastro`)
-e depois faça o `POST /api/login` para pegar o token.
-
-Para rodar a versão de produção: `npm run build` e depois `npm start`.
-
-O arquivo `database.sqlite` é criado sozinho na primeira execução, com 10 filmes de exemplo e
-a tabela de usuários vazia. Para recomeçar do zero, apague esse arquivo.
-
-### O segredo do JWT
-
-O servidor assina os tokens com um segredo. Para a aula, existe um valor padrão no código
-(`src/lib/jwt.ts`). Em um projeto de verdade, copie o `.env.example` para `.env.local` e troque
-o valor de `JWT_SEGREDO`.
+1. Copie a pasta **sem** a pasta `node_modules`. Ela tem arquivos compilados para o sistema de origem e não funciona em outro computador.
+2. Na máquina nova, rode `npm install` e depois `npm run dev`.
 
 ### Se o SQLite der erro
 
 - Rode `npm rebuild sqlite3`.
+- Se o npm não conseguir baixar o driver pronto, ele tenta compilar. Para isso, a máquina precisa de:
+  - **Mac:** `xcode-select --install`
+  - **Linux:** `sudo apt install build-essential python3`
+  - **Windows:** "Visual Studio Build Tools" com "Desenvolvimento para desktop com C++"
 - Se o banco estiver estragado, apague o `database.sqlite`. Ele é recriado na próxima execução.
-
-## O que mudou na migração (React + Express → Next.js)
-
-| Antes (`react-sequelize`)                         | Agora (`filmes-next`)                                          |
-| ------------------------------------------------- | -------------------------------------------------------------- |
-| Vite (porta 5173) + Express (porta 3001)          | Um único app Next.js (porta 3000)                              |
-| `react-router-dom` com `<Routes>` no `main.tsx`   | Rotas pelas pastas de `src/app/` (App Router)                  |
-| Páginas buscam dados com `fetch('/api/...')`      | Páginas são **Server Components** e leem o banco direto        |
-| Rotas `POST`, `PUT`, `DELETE` no `server/api.ts`  | **Server Actions** em `src/actions/filmes.ts`                  |
-| `server/migrations.ts` chamado no `index.ts`      | `src/db/migrations/` chamado pelo `src/instrumentation.ts`     |
-| `useParams()`, `useNavigate()`                    | `params` da página, `redirect()` e `revalidatePath()`          |
-
-## Login com JWT: o fluxo
-
-1. **Cadastro** (`cadastrarUsuario` em `src/actions/auth.ts`): a senha passa pelo `bcrypt.hash`
-   e só o hash vai para o banco.
-2. **Login** (`entrar`): o servidor busca o usuário pelo email e confere a senha com `bcrypt.compare`.
-   Se estiver certa, cria o token com `jwt.sign` (vale 1 hora) e o guarda num **cookie httpOnly**.
-3. **Páginas e ações protegidas**: o servidor lê o cookie e confere o token com `jwt.verify`
-   (`usuarioLogado()` / `exigirLogin()` em `src/lib/sessao.ts`). Sem token válido, vai para o `/login`
-   e, depois de entrar, volta para a página onde estava.
-4. **Sair** (`sair`): o servidor apaga o cookie.
-
-### O que é público e o que precisa de login
-
-| Página / ação                         | Sem login | Com login |
-| ------------------------------------- | :-------: | :-------: |
-| Biblioteca (`/`) e detalhe do filme    | ✅        | ✅        |
-| Cadastrar filme (`/cadastrar`)         | ❌ → login | ✅        |
-| Editar / excluir filme                 | ❌ → login | ✅        |
-| Comentar                               | ❌ → login | ✅ (o nome vem do token) |
-
-A verificação é feita **nas páginas e também nas Server Actions**: esconder um botão não basta,
-porque uma action pode ser chamada direto, sem passar pela tela.
 
 ## Estrutura
 
-Tudo fica em `src/`:
-
-- `app/`: as páginas. Cada pasta é uma rota.
-  - `page.tsx`: Biblioteca (`/`)
-  - `filmes/[id]/page.tsx`: filme com comentários (`/filmes/1`)
-  - `filmes/[id]/editar/page.tsx`: editar e excluir (`/filmes/1/editar`), **restrita**
-  - `cadastrar/page.tsx`: cadastrar filme (`/cadastrar`), **restrita**
-  - `login/page.tsx` e `cadastro/page.tsx`: entrar e criar conta
-  - `layout.tsx`: o que aparece em todas as páginas (título da aba e barra do topo)
-- `actions/`: as **Server Actions** (`'use server'`)
-  - `filmes.ts`: cadastrar, salvar, excluir e comentar
-  - `auth.ts`: cadastrar usuário, entrar e sair
-- `lib/`
-  - `jwt.ts`: `gerarToken` (`jwt.sign`) e `verificarToken` (`jwt.verify`)
-  - `sessao.ts`: `usuarioLogado()`, `exigirLogin()` e `enderecoSeguro()` (impede redirecionar para outro site)
-- `components/`: `Topo` (mostra "Entrar / Criar conta" ou "Olá, fulano / Sair"), `Navegacao`, `Capa`,
-  `FormFilme`, `Comentarios` e `BotaoExcluir`. Os que têm `'use client'` rodam no navegador.
-- `db/`: tudo do banco (Sequelize)
+- `server/` — API Express com Sequelize (porta 3001). Os dados ficam no arquivo `database.sqlite`.
   - `database.ts`: conexão com o SQLite
-  - `schema/`: os models `Filme`, `Comentario` e `Usuario`
-  - `consultas/filmes.ts`: `listarFilmes` e `buscarFilme`
-  - `migrations/`: criam as tabelas (`sync()`), atualizam bancos antigos e cadastram os filmes de exemplo
-- `instrumentation.ts`: o Next chama esse arquivo quando o servidor sobe; é ele que roda as migrations.
-- `public/media/`: as capas dos filmes. Os pôsteres foram tirados da Wikipedia e servem só para uso didático.
+  - `Filme.ts` e `Comentario.ts`: os models (o `Usuario` fica no `Comentario.ts`); 1 filme tem N comentários e 1 usuário escreve N comentários (`hasMany` / `belongsTo`)
+  - `api.ts`: as rotas (`/api/filmes`, `/api/filmes/:id/comentarios`, `/api/login`...) e o login com JWT
+  - `migrations.ts`: cria as tabelas (`sync()`), atualiza bancos antigos e cadastra os filmes de exemplo
+  - `index.ts`: junta tudo e sobe o servidor
+- `src/` — React (Vite). Páginas: Biblioteca (`/`), filme com comentários (`/filmes/:id`), editar (`/filmes/:id/editar`), cadastrar (`/cadastrar`), entrar (`/login`) e criar conta (`/cadastro`).
+  - `components.tsx`: `Topo` (mostra "Entrar / Criar conta" ou "Olá, fulano / Sair"), `Capa`, as páginas `Login` e `CadastroUsuario`, e o login no React: `LoginProvider`, `useUsuario()` e `SoComLogin`
+- `public/media/` — as capas dos filmes, que funcionam sem internet. Os pôsteres foram tirados da Wikipedia e servem só para uso didático.
 
-## Para testar
+Para recomeçar do zero, apague o `database.sqlite`. Os 10 filmes de exemplo são criados de novo.
+
+> Se você criar um campo novo no model, também precisa apagar o `database.sqlite`: o `sync()` cria tabelas, mas não altera uma tabela que já existe. Em projetos reais, isso é feito com *migrations*.
+
+## Login com JWT
+
+1. **Criar conta** (`POST /api/usuarios`): a senha passa pelo `bcrypt.hash` e só o hash vai para o banco.
+2. **Entrar** (`POST /api/login`): a API busca o usuário pelo email e confere a senha com `bcrypt.compare`.
+   Se estiver certa, cria o token com `jwt.sign` (vale 1 hora) e o guarda num **cookie httpOnly**.
+3. **Rotas protegidas**: o middleware `exigirLogin` (em `server/api.ts`) confere o token com `jwt.verify`.
+   Sem token válido, a API responde **401**. No React, as páginas restritas ficam dentro do `<SoComLogin>`
+   (no `main.tsx`): sem login, vão para o `/login` e, depois de entrar, voltam para a página onde estavam.
+4. **Sair** (`POST /api/logout`): a API apaga o cookie.
+
+O JavaScript da página não consegue ler um cookie httpOnly. Por isso, ao abrir o site, o React pergunta
+para a API quem está logado (`GET /api/eu`).
+
+### O que é público e o que precisa de login
+
+| Rota da API                                      | Precisa de login?                 |
+| ------------------------------------------------ | :-------------------------------: |
+| `POST /api/usuarios` (`{ nome, email, senha }`)  | não                               |
+| `POST /api/login` (`{ email, senha }`)           | não (devolve o token)             |
+| `POST /api/logout` e `GET /api/eu`               | não                               |
+| `GET /api/filmes` e `GET /api/filmes/:id`        | não                               |
+| `POST /api/filmes`                               | sim                               |
+| `PUT /api/filmes/:id`                            | sim                               |
+| `DELETE /api/filmes/:id`                         | sim                               |
+| `POST /api/filmes/:id/comentarios` (`{ texto }`) | sim (o nome vem do token)         |
+| `PUT /api/comentarios/:id` (`{ texto }`)         | sim, e só o autor do comentário   |
+
+A verificação é feita **na API**: esconder um botão não basta, porque qualquer um pode chamar a API direto.
+
+Para testar a API no Postman/Insomnia, faça o `POST /api/login` e mande o token no cabeçalho
+`Authorization: Bearer <token>`.
+
+### O segredo do JWT
+
+A API assina os tokens com um segredo. Para a aula, existe um valor padrão no código (`server/api.ts`).
+Em um projeto de verdade, defina a variável de ambiente `JWT_SEGREDO`.
+
+### Para testar
 
 - Abra `/cadastrar` sem login: você vai parar no `/login`. Crie uma conta, entre, e você volta para o cadastro.
 - No DevTools (Application → Cookies) veja o cookie `token`. Cole o valor em https://jwt.io para ler o payload.
-- Edite uma letra do cookie no DevTools: o token deixa de valer e as páginas restritas voltam a pedir login.
+- Edite uma letra do cookie no DevTools: o token deixa de valer e a API passa a responder 401.

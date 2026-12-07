@@ -23,8 +23,3 @@ dist-ssr
 *.sln
 *.sw?
 database.sqlite
-
-# Next.js
-.next
-next-env.d.ts
-*.tsbuildinfo
