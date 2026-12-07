@@ -36,7 +36,12 @@ export default async function DetalheFilme({ params }: Props) {
         </div>
       </section>
 
-      <Comentarios filmeId={filme.id} comentarios={filme.Comentarios ?? []} nomeUsuario={usuario?.nome ?? null} />
+      <Comentarios
+        filmeId={filme.id}
+        comentarios={filme.Comentarios ?? []}
+        nomeUsuario={usuario?.nome ?? null}
+        usuarioId={usuario?.id ?? null}
+      />
     </>
   )
 }

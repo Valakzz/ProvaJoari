@@ -422,3 +422,21 @@ a {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ---------- Editar o próprio comentário ---------- */
+.comentario-corpo {
+  flex: 1;
+}
+
+.editar-comentario summary {
+  margin-top: 8px;
+  font-size: 0.9em;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+}
+
+.editar-comentario .form-comentario {
+  grid-template-columns: 1fr auto; /* texto | botão */
+  padding: 12px;
+  margin: 10px 0 0;
+}

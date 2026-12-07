@@ -15,5 +15,7 @@ export interface Comentario {
   id: number
   nome: string
   texto: string
+  UsuarioId: number | null // autor (null = comentário antigo, sem dono)
   createdAt: string // data em que foi criado
+  updatedAt: string // data da última alteração
 }

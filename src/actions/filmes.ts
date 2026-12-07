@@ -65,6 +65,24 @@ export async function comentar(formData: FormData) {
     nome: usuario.nome,
     texto: formData.get('texto'),
     FilmeId: filmeId, // liga o comentário ao filme
+    UsuarioId: usuario.id, // e ao autor: só ele poderá editar
   })
+  revalidatePath(`/filmes/${filmeId}`)
+}
+
+// Edita o texto de um comentário  (UPDATE Comentarios SET texto = ? WHERE id = ?)
+// Só com login E só se o comentário for de quem está logado. A conferência é feita aqui,
+// no servidor, comparando o UsuarioId do comentário com o id que está dentro do token.
+export async function editarComentario(formData: FormData) {
+  const id = Number(formData.get('id'))
+  const comentario = await Comentario.findByPk(id)
+  if (!comentario) return
+  const filmeId = comentario.get('FilmeId') as number
+  const usuario = await exigirLogin(`/filmes/${filmeId}`)
+  if (comentario.get('UsuarioId') !== usuario.id) return // não é o dono: não muda nada
+
+  const texto = String(formData.get('texto') ?? '').trim()
+  if (!texto) return
+  await comentario.update({ texto })
   revalidatePath(`/filmes/${filmeId}`)
 }

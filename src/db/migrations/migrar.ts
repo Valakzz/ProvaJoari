@@ -3,6 +3,7 @@ import '../schema/Filme' // registra os models antes do sync()
 import '../schema/Comentario'
 import '../schema/Usuario'
 import { adicionarColunaAssistido } from './adicionarAssistido'
+import { adicionarColunaUsuarioNoComentario } from './adicionarUsuarioNoComentario'
 import { cadastrarFilmesDeExemplo } from './filmesDeExemplo'
 
 // Prepara o banco ao iniciar o servidor (chamada pelo src/instrumentation.ts).
@@ -25,5 +26,6 @@ export async function migrar() {
 
   await sequelize.sync() // 1. cria as tabelas que ainda não existem (Filmes, Comentarios e Usuarios)
   await adicionarColunaAssistido() // 2. atualiza tabelas antigas
+  await adicionarColunaUsuarioNoComentario()
   await cadastrarFilmesDeExemplo() // 3. coloca os filmes de exemplo, se o banco estiver vazio
 }
